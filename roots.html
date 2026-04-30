@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>概念索引 - AI Agent 学习工坊</title>
+  <meta name="description" content="浏览所有 AI Agent 核心概念，按分类筛选，快速查找。">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="css/minimal.css">
+</head>
+<body>
+  <!-- 导航 -->
+  <nav class="nav">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">🤖 AI Agent 学习工坊</a>
+      <div class="nav-links">
+        <a href="learn.html" class="nav-link">学习</a>
+        <a href="flashcard.html" class="nav-link">闪卡</a>
+        <a href="roots.html" class="nav-link active">索引</a>
+        <a href="progress.html" class="nav-link">进度</a>
+      </div>
+      <div class="nav-progress" id="navProgress">0/45</div>
+    </div>
+  </nav>
+
+  <!-- 主内容 -->
+  <main style="padding: 48px 0 96px;">
+    <div class="container-wide">
+      <!-- 页面标题 -->
+      <div class="page-header">
+        <h1 class="page-title">概念索引</h1>
+        <p class="page-subtitle">45 个 AI Agent 核心概念，按分类浏览或搜索查找</p>
+      </div>
+
+      <!-- 搜索框 -->
+      <div style="margin-bottom: 24px;">
+        <input type="text" class="search-box" id="searchBox" placeholder="搜索概念名称或关键词..." oninput="filterRoots()">
+      </div>
+
+      <!-- 分类筛选 -->
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-btn active" onclick="filterByCategory('all', this)">全部 (45)</button>
+      </div>
+
+      <!-- 统计 -->
+      <div style="display: flex; gap: 24px; margin-bottom: 32px; font-size: 0.9375rem; color: #64748B;">
+        <span>共 <strong id="totalCount" style="color: #0F172A;">45</strong> 个概念</span>
+        <span>已掌握 <strong id="masteredCount" style="color: #10B981;">0</strong> 个</span>
+      </div>
+
+      <!-- 概念网格 -->
+      <div class="roots-grid" id="rootsGrid"></div>
+
+      <!-- 空状态 -->
+      <div class="empty-state" id="emptyState" style="display: none;">
+        <div class="empty-state-icon">🔍</div>
+        <div class="empty-state-title">没有找到匹配的概念</div>
+        <p style="color: #64748B;">尝试其他关键词或清除筛选条件</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/wordData.js"></script>
+  <script src="js/siteConfig.js"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    let currentCategory = 'all';
+    let searchQuery = '';
+
+    function init() {
+      // 更新导航进度
+      const masteredCount = getMasteredCount();
+      document.getElementById('navProgress').textContent = `${masteredCount}/45 已掌握`;
+      document.getElementById('masteredCount').textContent = masteredCount;
+
+      // 构建分类筛选按钮
+      const categories = {};
+      WordRoots.forEach(item => {
+        if (!categories[item.origin]) categories[item.origin] = 0;
+        categories[item.origin]++;
+      });
+
+      const filterBar = document.getElementById('filterBar');
+      Object.entries(categories).forEach(([name, count]) => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn';
+        btn.textContent = `${name} (${count})`;
+        btn.onclick = () => filterByCategory(name, btn);
+        filterBar.appendChild(btn);
+      });
+
+      // 从 URL 参数获取分类
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlCategory = urlParams.get('category');
+      if (urlCategory) {
+        currentCategory = urlCategory;
+        // 激活对应按钮
+        filterBar.querySelectorAll('.filter-btn').forEach(btn => {
+          if (btn.textContent.startsWith(urlCategory)) {
+            btn.classList.add('active');
+            filterBar.querySelector('.filter-btn.active:first-child')?.classList.remove('active');
+          }
+        });
+      }
+
+      renderGrid();
+    }
+
+    function filterByCategory(category, btn) {
+      currentCategory = category;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderGrid();
+    }
+
+    function filterRoots() {
+      searchQuery = document.getElementById('searchBox').value.toLowerCase();
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const mastered = loadMasteredItems();
+      let filtered = WordRoots;
+
+      if (currentCategory !== 'all') {
+        filtered = filtered.filter(item => item.origin === currentCategory);
+      }
+
+      if (searchQuery) {
+        filtered = filtered.filter(item =>
+          item.root.toLowerCase().includes(searchQuery) ||
+          item.meaning.toLowerCase().includes(searchQuery) ||
+          item.origin.toLowerCase().includes(searchQuery) ||
+          item.description.toLowerCase().includes(searchQuery)
+        );
+      }
+
+      const grid = document.getElementById('rootsGrid');
+      const emptyState = document.getElementById('emptyState');
+      document.getElementById('totalCount').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      grid.innerHTML = filtered.map(item => {
+        const isMasteredItem = mastered.includes(item.id);
+        return `
+          <a href="root-detail.html?id=${item.id}" class="root-card ${isMasteredItem ? 'mastered' : ''}" style="display: block; text-decoration: none; color: inherit;">
+            <div class="root-card-number">#${item.id} · ${item.origin}</div>
+            <div class="root-card-name">
+              ${item.root}
+              ${isMasteredItem ? '<span style="color: #10B981; font-size: 0.875rem; margin-left: 8px;">✓</span>' : ''}
+            </div>
+            <div class="root-card-meaning">${item.meaning}</div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    // 监听掌握状态变化
+    window.addEventListener('masteredChanged', () => {
+      document.getElementById('masteredCount').textContent = getMasteredCount();
+      document.getElementById('navProgress').textContent = `${getMasteredCount()}/45 已掌握`;
+      renderGrid();
+    });
+
+    init();
+  </script>
+</body>
+</html>

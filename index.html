@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Agent 学习工坊 - 45个核心概念系统掌握</title>
+  <meta name="description" content="系统学习 AI Agent 核心概念，从智能体基础到多智能体系统，从评估方法到安全实践，全面覆盖 AI Agent 工程师必备知识。">
+  <meta name="keywords" content="AI Agent, 人工智能, 智能体, 多智能体系统, LLM, 大语言模型, Anthropic, Claude">
+  <meta property="og:title" content="AI Agent 学习工坊">
+  <meta property="og:description" content="45个核心概念，系统掌握 AI Agent 设计与实践">
+  <meta property="og:type" content="website">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/minimal.css">
+  <style>
+    /* 首页专属样式 */
+    .demo-ticker {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 48px;
+    }
+    .demo-tag {
+      padding: 6px 16px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 100px;
+      font-size: 0.875rem;
+      color: #64748B;
+      transition: 200ms;
+    }
+    .demo-tag:hover { border-color: #FBBF24; color: #0F172A; }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin: 64px 0;
+    }
+    .feature-card {
+      padding: 32px 24px;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      text-align: center;
+      transition: 200ms;
+    }
+    .feature-card:hover { border-color: #FBBF24; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+    .feature-icon { font-size: 2rem; margin-bottom: 16px; }
+    .feature-title { font-size: 1.125rem; font-weight: 600; margin-bottom: 8px; }
+    .feature-desc { font-size: 0.9375rem; color: #64748B; line-height: 1.6; }
+    .categories-section { margin: 64px 0; }
+    .categories-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 32px; text-align: center; }
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .category-chip {
+      padding: 16px 20px;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: 200ms;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+    .category-chip:hover { border-color: #FBBF24; background: #FFFBEB; }
+    .category-chip-icon { font-size: 1.5rem; }
+    .category-chip-name { font-weight: 600; font-size: 0.9375rem; }
+    .category-chip-count { font-size: 0.8125rem; color: #64748B; }
+    @media (max-width: 768px) {
+      .features-grid, .categories-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 导航 -->
+  <nav class="nav">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">🤖 AI Agent 学习工坊</a>
+      <div class="nav-links">
+        <a href="learn.html" class="nav-link">学习</a>
+        <a href="flashcard.html" class="nav-link">闪卡</a>
+        <a href="roots.html" class="nav-link">索引</a>
+        <a href="progress.html" class="nav-link">进度</a>
+      </div>
+      <div class="nav-progress" id="navProgress">加载中...</div>
+    </div>
+  </nav>
+
+  <!-- Hero 区 -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-badge">基于 Anthropic 工程实践</div>
+        <h1 class="hero-title">
+          45个核心概念<br>
+          系统掌握 <span class="highlight">AI Agent</span><br>
+          的设计与实践
+        </h1>
+        <p class="hero-subtitle">
+          从智能体基础到多智能体系统，从评估方法到安全实践<br>
+          全面覆盖 AI Agent 工程师必备知识
+        </p>
+
+        <!-- 概念标签展示 -->
+        <div class="demo-ticker" id="demoTicker"></div>
+
+        <div class="hero-actions">
+          <a href="learn.html" class="btn btn-primary btn-large" id="ctaBtn">开始第一个概念 →</a>
+          <a href="flashcard.html" class="btn btn-secondary btn-large">闪卡复习</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 统计区 -->
+  <section style="padding: 0 0 64px;">
+    <div class="container">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-value">45</div>
+          <div class="stat-label">核心概念</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="masteredStat">0</div>
+          <div class="stat-label">已掌握</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">6</div>
+          <div class="stat-label">知识分类</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 功能特性 -->
+  <section style="padding: 0 0 64px; background: #F8FAFC;">
+    <div class="container-wide" style="padding-top: 64px;">
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">📖</div>
+          <div class="feature-title">系统学习</div>
+          <div class="feature-desc">按分类系统学习每个概念，包含详细解释、实际案例和知识测验</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🃏</div>
+          <div class="feature-title">闪卡复习</div>
+          <div class="feature-desc">通过翻转闪卡快速复习，强化记忆，支持随机和顺序两种模式</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <div class="feature-title">进度追踪</div>
+          <div class="feature-desc">实时追踪学习进度，查看各分类掌握情况，获取个性化学习建议</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 知识分类 -->
+  <section style="padding: 64px 0;">
+    <div class="container-wide">
+      <div class="categories-section">
+        <h2 class="categories-title">6大知识分类，全面覆盖</h2>
+        <div class="categories-grid" id="categoriesGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-tagline">像工程师一样理解 AI Agent</div>
+      <p class="footer-desc">
+        基于 Anthropic 工程团队的实战经验，系统整理 AI Agent 开发的核心概念与最佳实践。
+        从智能体基础架构到多智能体协作，从评估方法论到安全设计原则，
+        帮助你构建可靠、高效的 AI Agent 系统。
+      </p>
+      <p style="margin-top: 24px; font-size: 0.875rem; color: #94A3B8;">
+        参考资料：Building Effective AI Agents · Demystifying evals for AI agents · How we built our multi-agent research system
+      </p>
+    </div>
+  </footer>
+
+  <script src="js/wordData.js"></script>
+  <script src="js/siteConfig.js"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    // 初始化首页
+    document.addEventListener('DOMContentLoaded', () => {
+      // 更新导航进度
+      const masteredCount = getMasteredCount();
+      document.getElementById('navProgress').textContent = `${masteredCount}/45 已掌握`;
+      document.getElementById('masteredStat').textContent = masteredCount;
+
+      // 更新 CTA 按钮（继续上次学习）
+      const progress = loadProgress();
+      const currentItem = progress.currentItem || 1;
+      if (currentItem > 1) {
+        document.getElementById('ctaBtn').textContent = `继续学习第 ${currentItem} 个 →`;
+        document.getElementById('ctaBtn').href = `learn.html?id=${currentItem}`;
+      }
+
+      // 展示概念标签
+      const demoTicker = document.getElementById('demoTicker');
+      const sampleConcepts = [
+        'AI Agent', '工具调用', '多智能体系统', '评估框架', '人机协作',
+        '提示工程', '上下文窗口', '编排模式', '安全护栏', 'RAG'
+      ];
+      sampleConcepts.forEach(concept => {
+        const tag = document.createElement('span');
+        tag.className = 'demo-tag';
+        tag.textContent = concept;
+        demoTicker.appendChild(tag);
+      });
+
+      // 展示知识分类
+      const categories = {};
+      WordRoots.forEach(item => {
+        if (!categories[item.origin]) categories[item.origin] = 0;
+        categories[item.origin]++;
+      });
+      const categoryIcons = {
+        '基础概念': '🧠', '工作流模式': '🔄', 'Agent 架构': '🏗️',
+        '评估体系': '📊', '系统架构': '⚙️', '安全与可靠性': '🛡️',
+        'Agent 设计原则': '✏️', '性能优化': '⚡', '工程实践': '🔧'
+      };
+      const grid = document.getElementById('categoriesGrid');
+      Object.entries(categories).forEach(([name, count]) => {
+        const chip = document.createElement('a');
+        chip.href = `roots.html?category=${encodeURIComponent(name)}`;
+        chip.className = 'category-chip';
+        chip.innerHTML = `
+          <span class="category-chip-icon">${categoryIcons[name] || '📌'}</span>
+          <div>
+            <div class="category-chip-name">${name}</div>
+            <div class="category-chip-count">${count} 个概念</div>
+          </div>
+        `;
+        grid.appendChild(chip);
+      });
+    });
+
+    // 注册 Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

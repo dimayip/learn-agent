@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>闪卡复习 - AI Agent 学习工坊</title>
+  <meta name="description" content="通过闪卡快速复习 AI Agent 核心概念，强化记忆。">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="css/minimal.css">
+  <style>
+    .flashcard-page { min-height: calc(100vh - 65px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; }
+    .flashcard-controls { display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; justify-content: center; }
+    .flashcard-counter { font-size: 0.9375rem; color: #64748B; margin-bottom: 24px; text-align: center; }
+    .flashcard-actions { display: flex; gap: 16px; margin-top: 32px; flex-wrap: wrap; justify-content: center; }
+    .action-btn { padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 1rem; transition: 200ms; border: 2px solid; }
+    .action-btn-know { border-color: #10B981; color: #10B981; background: white; }
+    .action-btn-know:hover { background: #ECFDF5; }
+    .action-btn-review { border-color: #F59E0B; color: #92400E; background: white; }
+    .action-btn-review:hover { background: #FFFBEB; }
+    .action-btn-skip { border-color: #E2E8F0; color: #64748B; background: white; }
+    .action-btn-skip:hover { background: #F8FAFC; }
+    .session-stats { display: flex; gap: 24px; margin-bottom: 32px; }
+    .session-stat { text-align: center; }
+    .session-stat-value { font-size: 1.5rem; font-weight: 700; }
+    .session-stat-label { font-size: 0.8125rem; color: #64748B; }
+    .complete-screen { text-align: center; max-width: 480px; }
+    .complete-icon { font-size: 4rem; margin-bottom: 24px; }
+    .complete-title { font-size: 2rem; font-weight: 700; margin-bottom: 16px; }
+    .complete-desc { color: #64748B; margin-bottom: 32px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <!-- 导航 -->
+  <nav class="nav">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">🤖 AI Agent 学习工坊</a>
+      <div class="nav-links">
+        <a href="learn.html" class="nav-link">学习</a>
+        <a href="flashcard.html" class="nav-link active">闪卡</a>
+        <a href="roots.html" class="nav-link">索引</a>
+        <a href="progress.html" class="nav-link">进度</a>
+      </div>
+      <div class="nav-progress" id="navProgress">0/45</div>
+    </div>
+  </nav>
+
+  <!-- 主内容 -->
+  <main class="flashcard-page" id="mainContent">
+    <!-- 控制栏 -->
+    <div class="flashcard-controls" id="controlsBar">
+      <button class="filter-btn active" id="modeAll" onclick="setMode('all')">全部 (45)</button>
+      <button class="filter-btn" id="modeUnmastered" onclick="setMode('unmastered')">未掌握</button>
+      <button class="filter-btn" id="modeMastered" onclick="setMode('mastered')">已掌握</button>
+      <button class="filter-btn" id="modeShuffle" onclick="toggleShuffle()">🔀 随机</button>
+    </div>
+
+    <!-- 会话统计 -->
+    <div class="session-stats">
+      <div class="session-stat">
+        <div class="session-stat-value" id="statKnow" style="color: #10B981;">0</div>
+        <div class="session-stat-label">已掌握</div>
+      </div>
+      <div class="session-stat">
+        <div class="session-stat-value" id="statReview" style="color: #F59E0B;">0</div>
+        <div class="session-stat-label">需复习</div>
+      </div>
+      <div class="session-stat">
+        <div class="session-stat-value" id="statRemain" style="color: #64748B;">45</div>
+        <div class="session-stat-label">剩余</div>
+      </div>
+    </div>
+
+    <!-- 进度条 -->
+    <div class="progress-bar" style="width: 100%; max-width: 600px; margin-bottom: 24px;">
+      <div class="progress-fill" id="flashProgressFill" style="width: 0%"></div>
+    </div>
+
+    <!-- 闪卡计数 -->
+    <div class="flashcard-counter" id="flashCounter">第 1 张 / 共 45 张</div>
+
+    <!-- 闪卡 -->
+    <div class="flashcard-container" id="flashcardContainer">
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="flashcard-face flashcard-front" id="flashFront">
+          <div class="flashcard-category" id="flashCategory"></div>
+          <div class="flashcard-term" id="flashTerm"></div>
+          <div class="flashcard-hint">点击翻转查看解释</div>
+        </div>
+        <div class="flashcard-face flashcard-back" id="flashBack">
+          <div class="flashcard-definition" id="flashDefinition"></div>
+          <div class="flashcard-hint" style="margin-top: 24px; font-size: 0.8125rem;">点击翻回正面</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="flashcard-actions" id="flashActions">
+      <button class="action-btn action-btn-review" onclick="markCard('review')">🔄 需复习</button>
+      <button class="action-btn action-btn-skip" onclick="markCard('skip')">→ 跳过</button>
+      <button class="action-btn action-btn-know" onclick="markCard('know')">✓ 已掌握</button>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/wordData.js"></script>
+  <script src="js/siteConfig.js"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    let deck = [];
+    let currentCardIndex = 0;
+    let mode = 'all';
+    let shuffled = false;
+    let sessionKnow = 0, sessionReview = 0;
+    let isFlipped = false;
+
+    function buildDeck() {
+      const mastered = loadMasteredItems();
+      let source = [...WordRoots];
+      if (mode === 'unmastered') source = source.filter(w => !mastered.includes(w.id));
+      else if (mode === 'mastered') source = source.filter(w => mastered.includes(w.id));
+      if (shuffled) source = source.sort(() => Math.random() - 0.5);
+      deck = source;
+      currentCardIndex = 0;
+      sessionKnow = 0;
+      sessionReview = 0;
+      updateStats();
+      renderCard();
+    }
+
+    function renderCard() {
+      if (deck.length === 0) {
+        showEmptyState();
+        return;
+      }
+      if (currentCardIndex >= deck.length) {
+        showCompleteScreen();
+        return;
+      }
+
+      const item = deck[currentCardIndex];
+      isFlipped = false;
+      document.getElementById('flashcard').classList.remove('flipped');
+      document.getElementById('flashCategory').textContent = item.origin;
+      document.getElementById('flashTerm').textContent = item.root;
+      document.getElementById('flashDefinition').textContent = item.meaning + '\n\n' + item.description.substring(0, 150) + '...';
+
+      // 更新计数
+      document.getElementById('flashCounter').textContent = `第 ${currentCardIndex + 1} 张 / 共 ${deck.length} 张`;
+      const progress = ((currentCardIndex) / deck.length) * 100;
+      document.getElementById('flashProgressFill').style.width = `${progress}%`;
+
+      updateStats();
+    }
+
+    function flipCard() {
+      isFlipped = !isFlipped;
+      document.getElementById('flashcard').classList.toggle('flipped', isFlipped);
+    }
+
+    function markCard(action) {
+      const item = deck[currentCardIndex];
+      if (action === 'know') {
+        sessionKnow++;
+        saveMastered(item.id, true);
+        showToast('✓ 已标记为掌握！', 'success');
+      } else if (action === 'review') {
+        sessionReview++;
+      }
+      currentCardIndex++;
+      updateStats();
+      renderCard();
+    }
+
+    function updateStats() {
+      const remain = Math.max(0, deck.length - currentCardIndex);
+      document.getElementById('statKnow').textContent = sessionKnow;
+      document.getElementById('statReview').textContent = sessionReview;
+      document.getElementById('statRemain').textContent = remain;
+      document.getElementById('navProgress').textContent = `${getMasteredCount()}/45 已掌握`;
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      document.querySelectorAll('#controlsBar .filter-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`mode${newMode.charAt(0).toUpperCase() + newMode.slice(1)}`).classList.add('active');
+      buildDeck();
+    }
+
+    function toggleShuffle() {
+      shuffled = !shuffled;
+      const btn = document.getElementById('modeShuffle');
+      btn.classList.toggle('active', shuffled);
+      buildDeck();
+      showToast(shuffled ? '🔀 随机模式已开启' : '顺序模式');
+    }
+
+    function showEmptyState() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">🃏</div>
+          <div class="empty-state-title">没有符合条件的闪卡</div>
+          <p style="color: #64748B; margin-bottom: 24px;">请切换到其他模式</p>
+          <a href="flashcard.html" class="btn btn-primary">重新开始</a>
+        </div>
+      `;
+    }
+
+    function showCompleteScreen() {
+      const accuracy = deck.length > 0 ? Math.round((sessionKnow / deck.length) * 100) : 0;
+      document.getElementById('flashcardContainer').style.display = 'none';
+      document.getElementById('flashActions').style.display = 'none';
+      document.getElementById('flashCounter').style.display = 'none';
+      document.getElementById('flashProgressFill').style.width = '100%';
+
+      const complete = document.createElement('div');
+      complete.className = 'complete-screen animate-fade-in';
+      complete.innerHTML = `
+        <div class="complete-icon">${accuracy >= 80 ? '🎉' : accuracy >= 50 ? '👍' : '💪'}</div>
+        <div class="complete-title">本轮复习完成！</div>
+        <div class="complete-desc">
+          共复习 ${deck.length} 张闪卡<br>
+          掌握 ${sessionKnow} 张 · 需复习 ${sessionReview} 张<br>
+          掌握率 ${accuracy}%
+        </div>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <button class="btn btn-primary" onclick="buildDeck()">再来一轮</button>
+          <a href="learn.html" class="btn btn-secondary">继续学习</a>
+          <a href="progress.html" class="btn btn-secondary">查看进度</a>
+        </div>
+      `;
+      document.getElementById('mainContent').appendChild(complete);
+    }
+
+    function showToast(message, type = '') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast show ${type}`;
+      setTimeout(() => toast.className = 'toast', 2500);
+    }
+
+    // 键盘控制
+    document.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+      if (e.key === 'ArrowRight' || e.key === 'l') markCard('skip');
+      if (e.key === 'ArrowUp' || e.key === 'k') markCard('know');
+      if (e.key === 'ArrowDown' || e.key === 'j') markCard('review');
+    });
+
+    // 初始化
+    buildDeck();
+  </script>
+</body>
+</html>

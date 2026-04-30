@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>概念详情 - AI Agent 学习工坊</title>
+  <meta name="description" content="AI Agent 核心概念详细解释，包含案例分析和知识测验。">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="css/minimal.css">
+</head>
+<body>
+  <!-- 导航 -->
+  <nav class="nav">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">🤖 AI Agent 学习工坊</a>
+      <div class="nav-links">
+        <a href="learn.html" class="nav-link">学习</a>
+        <a href="flashcard.html" class="nav-link">闪卡</a>
+        <a href="roots.html" class="nav-link active">索引</a>
+        <a href="progress.html" class="nav-link">进度</a>
+      </div>
+      <div class="nav-progress" id="navProgress">0/45</div>
+    </div>
+  </nav>
+
+  <!-- 主内容 -->
+  <main style="padding: 48px 0 96px;">
+    <div class="container">
+      <!-- 面包屑 -->
+      <div style="margin-bottom: 32px; font-size: 0.9375rem; color: #64748B;">
+        <a href="roots.html" style="color: #64748B; text-decoration: none;">← 返回索引</a>
+      </div>
+
+      <!-- 概念内容（动态渲染） -->
+      <div id="detailContent" class="animate-fade-in"></div>
+
+      <!-- 底部导航 -->
+      <div class="nav-controls" id="bottomNav" style="display: none;">
+        <button class="btn btn-secondary" id="prevBtn" onclick="navigateItem(-1)">← 上一个</button>
+        <a href="roots.html" class="btn btn-ghost">返回索引</a>
+        <button class="btn btn-primary" id="nextBtn" onclick="navigateItem(1)">下一个 →</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/wordData.js"></script>
+  <script src="js/siteConfig.js"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    let currentId = 1;
+    let quizAnswered = false;
+
+    function init() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const id = parseInt(urlParams.get('id') || '1');
+      currentId = id;
+      renderDetail(id);
+    }
+
+    function renderDetail(id) {
+      const item = WordRoots.find(w => w.id === id);
+      if (!item) {
+        document.getElementById('detailContent').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">😕</div>
+            <div class="empty-state-title">概念不存在</div>
+            <a href="roots.html" class="btn btn-primary" style="margin-top: 24px;">返回索引</a>
+          </div>
+        `;
+        return;
+      }
+
+      quizAnswered = false;
+      const mastered = isMastered(id);
+      document.getElementById('navProgress').textContent = `${getMasteredCount()}/45 已掌握`;
+      document.title = `${item.root} - AI Agent 学习工坊`;
+
+      document.getElementById('detailContent').innerHTML = `
+        <div class="concept-header">
+          <div class="concept-number">
+            <span class="tag tag-category">${item.origin}</span>
+            ${mastered ? '<span class="tag tag-mastered" style="margin-left:8px">✓ 已掌握</span>' : ''}
+            <span style="color: #94A3B8; font-size: 0.875rem; margin-left: 12px;">#${item.id}</span>
+          </div>
+          <h1 class="concept-root" style="margin-top: 16px;">${item.root}</h1>
+          <p class="concept-meaning">${item.meaning}</p>
+        </div>
+
+        <div class="concept-description">${item.description}</div>
+
+        <div class="examples-section">
+          <div class="examples-title">📌 实际案例</div>
+          ${item.examples.map(ex => `
+            <div class="example-item">
+              <div class="example-word">${ex.word}</div>
+              <div class="example-meaning">${ex.meaning}</div>
+              <div class="example-explanation">${ex.explanation}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="quiz-section">
+          <div class="quiz-title">🧠 知识测验</div>
+          <div class="quiz-question">${item.quiz.question}</div>
+          <div class="quiz-options" id="quizOptions">
+            ${item.quiz.options.map((opt, i) => `
+              <button class="quiz-option" onclick="answerQuiz(${i}, ${item.quiz.correctAnswer}, ${item.id})">${opt}</button>
+            `).join('')}
+          </div>
+          <div class="quiz-feedback" id="quizFeedback" style="display:none;"></div>
+        </div>
+
+        <div style="margin-top: 32px; padding-top: 32px; border-top: 1px solid #E2E8F0; display: flex; gap: 12px; flex-wrap: wrap;">
+          <button class="mastered-btn ${mastered ? 'is-mastered' : ''}" id="masteredBtn" onclick="toggleMastered(${item.id})">
+            <span>${mastered ? '✓' : '○'}</span>
+            <span>${mastered ? '已掌握' : '标记已掌握'}</span>
+          </button>
+          <a href="learn.html?id=${item.id}" class="btn btn-secondary">在学习模式中打开</a>
+        </div>
+      `;
+
+      // 显示底部导航
+      const bottomNav = document.getElementById('bottomNav');
+      bottomNav.style.display = 'flex';
+      document.getElementById('prevBtn').disabled = id <= 1;
+      document.getElementById('nextBtn').disabled = id >= WordRoots.length;
+      document.getElementById('nextBtn').textContent = id >= WordRoots.length ? '已是最后一个' : '下一个 →';
+
+      markItemVisited(id);
+    }
+
+    function answerQuiz(selected, correct, itemId) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const options = document.querySelectorAll('.quiz-option');
+      const isCorrect = selected === correct;
+
+      options.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === correct) btn.classList.add('correct');
+        else if (i === selected && !isCorrect) btn.classList.add('wrong');
+      });
+
+      const feedback = document.getElementById('quizFeedback');
+      feedback.style.display = 'block';
+      feedback.className = `quiz-feedback ${isCorrect ? 'correct' : 'wrong'}`;
+      const item = WordRoots.find(w => w.id === itemId);
+      feedback.textContent = isCorrect
+        ? '✓ 回答正确！'
+        : `✗ 回答有误。正确答案是：${item?.quiz.options[correct]}`;
+
+      saveQuizResult(itemId, isCorrect, selected, correct);
+    }
+
+    function toggleMastered(id) {
+      const wasMastered = isMastered(id);
+      saveMastered(id, !wasMastered);
+      showToast(wasMastered ? '已取消掌握标记' : '✓ 已标记为掌握！');
+      renderDetail(id);
+    }
+
+    function navigateItem(direction) {
+      const newId = currentId + direction;
+      if (newId < 1 || newId > WordRoots.length) return;
+      currentId = newId;
+      history.pushState(null, '', `root-detail.html?id=${newId}`);
+      renderDetail(newId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(message, type = '') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast show ${type}`;
+      setTimeout(() => toast.className = 'toast', 2500);
+    }
+
+    // 键盘导航
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') navigateItem(-1);
+      if (e.key === 'ArrowRight') navigateItem(1);
+    });
+
+    init();
+  </script>
+</body>
+</html>

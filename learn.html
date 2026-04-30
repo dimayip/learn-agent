@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学习 - AI Agent 学习工坊</title>
+  <meta name="description" content="系统学习 AI Agent 核心概念，包含详细解释、实际案例和知识测验。">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="css/minimal.css">
+</head>
+<body>
+  <!-- 导航 -->
+  <nav class="nav">
+    <div class="nav-container">
+      <a href="index.html" class="nav-brand">🤖 AI Agent 学习工坊</a>
+      <div class="nav-links">
+        <a href="learn.html" class="nav-link active">学习</a>
+        <a href="flashcard.html" class="nav-link">闪卡</a>
+        <a href="roots.html" class="nav-link">索引</a>
+        <a href="progress.html" class="nav-link">进度</a>
+      </div>
+      <div class="nav-progress" id="navProgress">0/45</div>
+    </div>
+  </nav>
+
+  <!-- 主内容 -->
+  <main style="padding: 48px 0 96px;">
+    <div class="container">
+      <!-- 进度条 -->
+      <div style="margin-bottom: 32px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <span style="font-size: 0.875rem; color: #64748B;" id="progressLabel">概念 1 / 45</span>
+          <span style="font-size: 0.875rem; color: #64748B;" id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- 概念卡片 -->
+      <div class="concept-card animate-fade-in" id="conceptCard">
+        <!-- 动态渲染 -->
+      </div>
+
+      <!-- 导航控制 -->
+      <div class="nav-controls">
+        <button class="btn btn-secondary" id="prevBtn" onclick="navigate(-1)">← 上一个</button>
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <button class="mastered-btn" id="masteredBtn" onclick="toggleMastered()">
+            <span id="masteredIcon">○</span>
+            <span id="masteredText">标记已掌握</span>
+          </button>
+        </div>
+        <button class="btn btn-primary" id="nextBtn" onclick="navigate(1)">下一个 →</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast 通知 -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/wordData.js"></script>
+  <script src="js/siteConfig.js"></script>
+  <script src="js/storage.js"></script>
+  <script>
+    let currentIndex = 0;
+    let quizAnswered = false;
+
+    // 从 URL 参数获取初始 ID
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlId = urlParams.get('id');
+    if (urlId) {
+      const idx = WordRoots.findIndex(w => w.id === parseInt(urlId));
+      if (idx !== -1) currentIndex = idx;
+    } else {
+      // 从进度恢复
+      const progress = loadProgress();
+      const savedIndex = (progress.currentItem || 1) - 1;
+      if (savedIndex >= 0 && savedIndex < WordRoots.length) currentIndex = savedIndex;
+    }
+
+    function renderConcept() {
+      const item = WordRoots[currentIndex];
+      quizAnswered = false;
+
+      // 更新进度
+      const masteredCount = getMasteredCount();
+      const percent = Math.round((masteredCount / WordRoots.length) * 100);
+      document.getElementById('progressLabel').textContent = `概念 ${currentIndex + 1} / ${WordRoots.length}`;
+      document.getElementById('progressPercent').textContent = `${percent}% 已掌握`;
+      document.getElementById('progressFill').style.width = `${((currentIndex + 1) / WordRoots.length) * 100}%`;
+      document.getElementById('navProgress').textContent = `${masteredCount}/45 已掌握`;
+
+      // 更新掌握按钮
+      const mastered = isMastered(item.id);
+      const masteredBtn = document.getElementById('masteredBtn');
+      document.getElementById('masteredIcon').textContent = mastered ? '✓' : '○';
+      document.getElementById('masteredText').textContent = mastered ? '已掌握' : '标记已掌握';
+      masteredBtn.className = mastered ? 'mastered-btn is-mastered' : 'mastered-btn';
+
+      // 更新导航按钮
+      document.getElementById('prevBtn').disabled = currentIndex === 0;
+      document.getElementById('nextBtn').textContent = currentIndex === WordRoots.length - 1 ? '完成 🎉' : '下一个 →';
+
+      // 渲染概念内容
+      const card = document.getElementById('conceptCard');
+      card.className = 'concept-card animate-fade-in';
+      card.innerHTML = `
+        <div class="concept-header">
+          <div class="concept-number">
+            <span class="tag tag-category">${item.origin}</span>
+            ${mastered ? '<span class="tag tag-mastered" style="margin-left:8px">✓ 已掌握</span>' : ''}
+          </div>
+          <h1 class="concept-root" style="margin-top: 16px;">${item.root}</h1>
+          <p class="concept-meaning">${item.meaning}</p>
+        </div>
+
+        <div class="concept-description">${item.description}</div>
+
+        <div class="examples-section">
+          <div class="examples-title">📌 实际案例</div>
+          ${item.examples.map(ex => `
+            <div class="example-item">
+              <div class="example-word">${ex.word}</div>
+              <div class="example-meaning">${ex.meaning}</div>
+              <div class="example-explanation">${ex.explanation}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="quiz-section" id="quizSection">
+          <div class="quiz-title">🧠 知识测验</div>
+          <div class="quiz-question">${item.quiz.question}</div>
+          <div class="quiz-options" id="quizOptions">
+            ${item.quiz.options.map((opt, i) => `
+              <button class="quiz-option" onclick="answerQuiz(${i}, ${item.quiz.correctAnswer}, ${item.id})">${opt}</button>
+            `).join('')}
+          </div>
+          <div class="quiz-feedback" id="quizFeedback" style="display:none;"></div>
+        </div>
+      `;
+
+      // 标记已访问
+      markItemVisited(item.id);
+      saveProgress({ currentItem: currentIndex + 1 });
+
+      // 更新 URL
+      history.replaceState(null, '', `learn.html?id=${item.id}`);
+
+      // 重置动画
+      void card.offsetWidth;
+    }
+
+    function answerQuiz(selected, correct, itemId) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const options = document.querySelectorAll('.quiz-option');
+      const isCorrect = selected === correct;
+
+      options.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === correct) btn.classList.add('correct');
+        else if (i === selected && !isCorrect) btn.classList.add('wrong');
+      });
+
+      const feedback = document.getElementById('quizFeedback');
+      feedback.style.display = 'block';
+      feedback.className = `quiz-feedback ${isCorrect ? 'correct' : 'wrong'}`;
+      feedback.textContent = isCorrect
+        ? '✓ 回答正确！理解得很好。'
+        : `✗ 回答有误。正确答案是：${WordRoots[currentIndex].quiz.options[correct]}`;
+
+      saveQuizResult(itemId, isCorrect, selected, correct);
+
+      // 答对后自动标记为已掌握（可选）
+      if (isCorrect && !isMastered(itemId)) {
+        setTimeout(() => showToast('答对了！可以点击"标记已掌握"记录进度'), 500);
+      }
+    }
+
+    function navigate(direction) {
+      const newIndex = currentIndex + direction;
+      if (newIndex < 0 || newIndex >= WordRoots.length) {
+        if (newIndex >= WordRoots.length) {
+          window.location.href = 'progress.html';
+        }
+        return;
+      }
+      currentIndex = newIndex;
+      renderConcept();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMastered() {
+      const item = WordRoots[currentIndex];
+      const wasMastered = isMastered(item.id);
+      saveMastered(item.id, !wasMastered);
+      showToast(wasMastered ? '已取消掌握标记' : '✓ 已标记为掌握！');
+      renderConcept();
+    }
+
+    function showToast(message, type = '') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast show ${type}`;
+      setTimeout(() => toast.className = 'toast', 2500);
+    }
+
+    // 键盘导航
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') navigate(-1);
+      if (e.key === 'ArrowRight') navigate(1);
+      if (e.key === 'm' || e.key === 'M') toggleMastered();
+    });
+
+    // 初始化
+    renderConcept();
+  </script>
+</body>
+</html>

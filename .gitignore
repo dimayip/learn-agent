@@ -1,0 +1,20 @@
+# 部署平台本地缓存（含鉴权 token，严禁入库）
+.edgeone/
+.vercel/
+
+# macOS
+.DS_Store
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 日志 / 临时文件
+*.log
+.tmp/
+tmp/
+
+# Node（即便当前是纯静态站，预留以防将来引入工具链）
+node_modules/
